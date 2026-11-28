@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ======================= دفتر خروج المواد اليومي ======================= -->
+    <record id="view_issue_book_list" model="ir.ui.view">
+        <field name="name">alwabrn.issue.book.list</field>
+        <field name="model">alwabrn.issue.book</field>
+        <field name="arch" type="xml">
+            <list string="دفاتر خروج المواد اليومية" decoration-danger="state == 'empty'"
+                  decoration-warning="state == 'review'" decoration-success="state == 'done'">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="page_count"/>
+                <field name="review_count"/>
+                <field name="done_count"/>
+                <field name="tx_count"/>
+                <field name="state" widget="badge" decoration-danger="state == 'empty'"
+                       decoration-warning="state == 'review'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_issue_book_calendar" model="ir.ui.view">
+        <field name="name">alwabrn.issue.book.calendar</field>
+        <field name="model">alwabrn.issue.book</field>
+        <field name="arch" type="xml">
+            <calendar string="دفاتر الخروج" date_start="date" mode="month" color="state" quick_create="0">
+                <field name="page_count"/>
+                <field name="review_count"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_issue_book_search" model="ir.ui.view">
+        <field name="name">alwabrn.issue.book.search</field>
+        <field name="model">alwabrn.issue.book</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="date"/>
+                <filter name="f_review" string="بانتظار المراجعة" domain="[('state', '=', 'review')]"/>
+                <filter name="f_empty" string="لم يُرفع" domain="[('state', '=', 'empty')]"/>
+                <filter name="f_done" string="مكتمل" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="f_month" string="هذا الشهر" date="date" default_period="month"/>
+                <group>
+                    <filter name="g_month" string="الشهر" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_issue_book_form" model="ir.ui.view">
+        <field name="name">alwabrn.issue.book.form</field>
+        <field name="model">alwabrn.issue.book</field>
+        <field name="arch" type="xml">
+            <form string="دفتر خروج المواد">
+                <header>
+                    <button name="action_upload" type="object" string="رفع صفحات (PDF / صور / كاميرا)"
+                            class="btn-primary" icon="fa-upload" groups="alwabrn_warehouse.group_alw_employee"/>
+                    <button name="action_start_review" type="object" string="مراجعة الصفحات صفحة بصفحة"
+                            icon="fa-search" invisible="not page_count"/>
+                    <button name="action_create_all" type="object" string="إنشاء حركات الخروج للصفحات المطابَقة"
+                            icon="fa-truck" invisible="not review_count" groups="alwabrn_warehouse.group_alw_employee"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_pages" type="object" class="oe_stat_button" icon="fa-file-image-o">
+                            <field name="page_count" widget="statinfo" string="صفحة"/>
+                        </button>
+                        <button name="action_open_transactions" type="object" class="oe_stat_button" icon="fa-truck"
+                                invisible="not tx_count">
+                            <field name="tx_count" widget="statinfo" string="حركة خروج"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="date"/>
+                            <field name="review_count"/>
+                            <field name="done_count"/>
+                        </group>
+                        <group>
+                            <field name="document_ids" widget="many2many_tags" readonly="1"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                    <field name="page_ids" mode="kanban" readonly="1">
+                        <kanban>
+                            <field name="id"/>
+                            <field name="state"/>
+                            <field name="problem_count"/>
+                            <templates>
+                                <t t-name="card" class="p-1">
+                                    <field name="image" widget="image" options="{'size': [0, 180]}" class="text-center"/>
+                                    <div class="d-flex justify-content-between mt-1">
+                                        <span>صفحة <field name="sequence"/></span>
+                                        <field name="state" widget="badge" decoration-warning="state == 'review'"
+                                               decoration-success="state == 'done'" decoration-muted="state == 'skipped'"/>
+                                    </div>
+                                    <div class="small">نموذج <field name="form_no"/> · أمر <field name="wo_number"/></div>
+                                    <div class="small text-danger" t-if="record.problem_count.raw_value">
+                                        <field name="problem_count"/> بند يحتاج تصحيح
+                                    </div>
+                                    <button name="action_open_form" type="object" class="btn btn-sm btn-link p-0">
+                                        فتح الصفحة بملء الشاشة
+                                    </button>
+                                </t>
+                            </templates>
+                        </kanban>
+                    </field>
+                    <div class="text-center text-muted small mt-3">Project manager  Eng  Ahmed Zahran</div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ======================= صفحات الدفتر ======================= -->
+    <record id="view_issue_page_kanban" model="ir.ui.view">
+        <field name="name">alwabrn.issue.book.page.kanban</field>
+        <field name="model">alwabrn.issue.book.page</field>
+        <field name="arch" type="xml">
+            <kanban string="أرشيف صور الدفاتر" default_group_by="book_date:day" create="0">
+                <field name="id"/>
+                <field name="state"/>
+                <field name="problem_count"/>
+                <templates>
+                    <t t-name="card" class="p-1">
+                        <field name="image" widget="image" options="{'size': [0, 200]}" class="text-center"/>
+                        <div class="d-flex justify-content-between mt-1">
+                            <b>نموذج <field name="form_no"/></b>
+                            <field name="state" widget="badge" decoration-warning="state == 'review'"
+                                   decoration-success="state == 'done'" decoration-muted="state == 'skipped'"/>
+                        </div>
+                        <div class="small">أمر العمل: <field name="wo_number"/></div>
+                        <div class="small">المستلم: <field name="received_by"/></div>
+                        <div class="small text-danger" t-if="record.problem_count.raw_value">
+                            <field name="problem_count"/> بند يحتاج تصحيح
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_issue_page_list" model="ir.ui.view">
+        <field name="name">alwabrn.issue.book.page.list</field>
+        <field name="model">alwabrn.issue.book.page</field>
+        <field name="arch" type="xml">
+            <list string="صفحات دفاتر الخروج" create="0" decoration-warning="state == 'review'"
+                  decoration-muted="state == 'skipped'">
+                <field name="book_date"/>
+                <field name="sequence"/>
+                <field name="form_no"/>
+                <field name="form_date"/>
+                <field name="wo_number"/>
+                <field name="work_order_id" optional="hide"/>
+                <field name="received_by"/>
+                <field name="line_count"/>
+                <field name="problem_count"/>
+                <field name="checked"/>
+                <field name="transaction_id"/>
+                <field name="state" widget="badge" decoration-warning="state == 'review'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_issue_page_search" model="ir.ui.view">
+        <field name="name">alwabrn.issue.book.page.search</field>
+        <field name="model">alwabrn.issue.book.page</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="form_no"/>
+                <field name="wo_number"/>
+                <field name="received_by"/>
+                <field name="line_ids" string="كود المادة" filter_domain="[('line_ids.code_raw', 'ilike', self)]"/>
+                <filter name="f_review" string="بانتظار المراجعة" domain="[('state', '=', 'review')]"/>
+                <filter name="f_problems" string="بها بنود تحتاج تصحيح" domain="[('line_ids.status', '!=', 'ok')]"/>
+                <filter name="f_done" string="أُنشئت حركتها" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="f_date" string="يوم الدفتر" date="book_date"/>
+                <group>
+                    <filter name="g_day" string="اليوم" context="{'group_by': 'book_date:day'}"/>
+                    <filter name="g_wo" string="أمر العمل" context="{'group_by': 'wo_number'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_issue_page_form" model="ir.ui.view">
+        <field name="name">alwabrn.issue.book.page.form</field>
+        <field name="model">alwabrn.issue.book.page</field>
+        <field name="arch" type="xml">
+            <form string="صفحة دفتر الخروج" create="0">
+                <header>
+                    <button name="action_create_transaction" type="object" string="إنشاء حركة خروج (مسودة)"
+                            class="btn-primary" icon="fa-truck" invisible="state != 'review'"
+                            groups="alwabrn_warehouse.group_alw_employee"/>
+                    <button name="action_next_page" type="object" string="الصفحة التالية" icon="fa-arrow-left"/>
+                    <button name="action_rotate" type="object" string="تدوير الصورة" icon="fa-repeat"
+                            invisible="state == 'done'" groups="alwabrn_warehouse.group_alw_employee"/>
+                    <button name="action_skip" type="object" string="استبعاد الصفحة" invisible="state != 'review'"
+                            confirm="استبعاد الصفحة يعني عدم إنشاء حركة لها (مثلًا صفحة مكررة أو فارغة). متابعة؟"
+                            groups="alwabrn_warehouse.group_alw_employee"/>
+                    <button name="action_reopen" type="object" string="إعادة للمراجعة" invisible="state != 'skipped'"
+                            groups="alwabrn_warehouse.group_alw_employee"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not duplicate_page_id">
+                        رقم النموذج مكرر في صفحة أخرى: <field name="duplicate_page_id" readonly="1"/>
+                    </div>
+                    <div class="row">
+                        <div class="col-lg-7 text-center">
+                            <field name="image" widget="image" options="{'zoom': true, 'zoom_delay': 100, 'size': [0, 820]}"
+                                   readonly="state == 'done'"/>
+                            <field name="image_name" invisible="1"/>
+                        </div>
+                        <div class="col-lg-5">
+                            <group string="بيانات النموذج">
+                                    <field name="book_id" readonly="1"/>
+                                    <field name="form_no" readonly="state == 'done'"/>
+                                    <field name="form_date" readonly="state == 'done'"/>
+                                    <field name="source" readonly="1"/>
+                            </group>
+                            <group string="أمر العمل">
+                                    <field name="wo_number" readonly="state == 'done'"/>
+                                    <field name="wo_uncertain" readonly="state == 'done'"/>
+                                    <field name="wo_number2" invisible="not wo_number2" readonly="state == 'done'"/>
+                                    <field name="job_text" invisible="not job_text" readonly="1"/>
+                                    <field name="work_order_id" readonly="state == 'done'" options="{'no_create': True}"/>
+                                    <field name="site_id" invisible="work_order_id" readonly="state == 'done'"
+                                           options="{'no_create': True}"/>
+                            </group>
+                            <field name="line_ids" readonly="state == 'done'">
+                                <list editable="bottom" decoration-danger="status != 'ok'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="code_raw"/>
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="qty_raw"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id" options="{'no_create': True}"/>
+                                    <field name="product_uom_id" optional="hide"/>
+                                    <field name="uncertain"/>
+                                    <field name="status" widget="badge" decoration-success="status == 'ok'"
+                                           decoration-danger="status != 'ok'"/>
+                                </list>
+                            </field>
+                            <group>
+                                <group string="الصرف والاستلام">
+                                    <field name="issued_by" readonly="state == 'done'"/>
+                                    <field name="issued_badge" readonly="state == 'done'"/>
+                                    <field name="approved_by" readonly="state == 'done'"/>
+                                    <field name="received_by" readonly="state == 'done'"/>
+                                    <field name="received_badge" readonly="state == 'done'"/>
+                                </group>
+                                <group string="المراجعة">
+                                    <field name="problem_count" readonly="1"/>
+                                    <field name="checked" readonly="state == 'done'"/>
+                                    <field name="transaction_id" readonly="1" invisible="not transaction_id"/>
+                                    <field name="document_id" readonly="1"/>
+                                </group>
+                            </group>
+                            <field name="note" placeholder="ملاحظات على الصفحة..." readonly="state == 'done'"/>
+                            <div class="text-muted small mt-2">
+                                الكود المكتوب بـ 7 أرقام يُطابَق تلقائيًا بإضافة 90 (مثال: 8202086 ← 908202086).
+                                «47m» تُحوّل إلى 0.047 كم للمواد المقاسة بالكيلومتر. لا تُنشأ حركة حتى تكون كل البنود «سليم»
+                                وتُعلَّم «تمت مطابقة البيانات مع الصورة». الحركة تُنشأ مسودة وتتبع دورة الاعتماد المعتادة.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center text-muted small mt-3">Project manager  Eng  Ahmed Zahran</div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ======================= معالج الرفع ======================= -->
+    <record id="view_issue_book_upload_wizard" model="ir.ui.view">
+        <field name="name">alwabrn.issue.book.upload.wizard.form</field>
+        <field name="model">alwabrn.issue.book.upload.wizard</field>
+        <field name="arch" type="xml">
+            <form string="رفع دفتر خروج المواد">
+                <group>
+                    <field name="date"/>
+                    <field name="attachment_ids" widget="many2many_binary"
+                           options="{'accepted_file_extensions': '.pdf,image/*,.heic'}"/>
+                    <field name="camera_image" widget="alw_camera" filename="camera_name"/>
+                    <field name="camera_name" invisible="1"/>
+                </group>
+                <div class="text-muted small">
+                    ارفع ملف PDF الممسوح (مثل CamScanner) أو صور الصفحات، أو صوّر الصفحة مباشرة بكاميرا الجوال.
+                    كل صفحة تُحفظ صورتها في أرشيف دفاتر الخروج، ثم تُراجع بياناتها قبل إنشاء حركة الخروج.
+                </div>
+                <footer>
+                    <button name="action_upload" type="object" string="رفع وحفظ الصفحات" class="btn-primary"/>
+                    <button special="cancel" string="إلغاء"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ======================= الإجراءات ======================= -->
+    <record id="action_issue_books" model="ir.actions.act_window">
+        <field name="name">دفتر خروج المواد اليومي</field>
+        <field name="res_model">alwabrn.issue.book</field>
+        <field name="view_mode">list,calendar,form</field>
+        <field name="search_view_id" ref="view_issue_book_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">لم يُرفع أي دفتر خروج بعد</p>
+            <p>كل يوم يُفتح دفتر جديد تلقائيًا. ارفع صور أو PDF صفحات «MATERIAL ISSUE FORM» لليوم، وراجع كل صفحة مقابل صورتها ثم أنشئ حركة الخروج.</p>
+        </field>
+    </record>
+
+    <record id="action_issue_pages" model="ir.actions.act_window">
+        <field name="name">أرشيف صور دفاتر الخروج</field>
+        <field name="res_model">alwabrn.issue.book.page</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_issue_page_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_issue_page_kanban')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_issue_page_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_issue_page_form')})]"/>
+    </record>
+
+    <record id="action_issue_pages_review" model="ir.actions.act_window">
+        <field name="name">صفحات بانتظار المراجعة</field>
+        <field name="res_model">alwabrn.issue.book.page</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_issue_page_search"/>
+        <field name="context">{'search_default_f_review': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_issue_page_list')}),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_issue_page_kanban')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_issue_page_form')})]"/>
+    </record>
+
+    <record id="action_issue_book_upload" model="ir.actions.act_window">
+        <field name="name">رفع دفتر خروج اليوم</field>
+        <field name="res_model">alwabrn.issue.book.upload.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- زر في قائمة «خروج المواد» -->
+    <record id="view_tx_out_list" model="ir.ui.view">
+        <field name="name">alwabrn.transaction.out.list</field>
+        <field name="model">alwabrn.transaction</field>
+        <field name="inherit_id" ref="view_tx_list"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <header>
+                    <button name="action_open_issue_book_upload" type="object" string="رفع دفتر خروج اليوم"
+                            class="btn-primary" display="always" icon="fa-book"
+                            groups="alwabrn_warehouse.group_alw_employee"/>
+                    <button name="action_open_issue_books" type="object" string="دفاتر الخروج اليومية"
+                            display="always" icon="fa-calendar"/>
+                </header>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_tx_out" model="ir.actions.act_window">
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_tx_out_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_tx_form')})]"/>
+    </record>
+
+    <record id="cron_issue_book_daily" model="ir.cron">
+        <field name="name">IltizamSMART: دفتر خروج المواد اليومي (فتح وتذكير)</field>
+        <field name="model_id" ref="model_alwabrn_issue_book"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_daily()</field>
+        <field name="interval_number">3</field>
+        <field name="interval_type">hours</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

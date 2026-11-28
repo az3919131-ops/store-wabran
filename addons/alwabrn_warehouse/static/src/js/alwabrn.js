@@ -10,7 +10,7 @@ const KPI_ACTIONS = {
     materials: X + "action_materials", balance: X + "action_balance", in: X + "action_tx_in",
     out: X + "action_tx_out", custody: X + "action_custody", recon: X + "action_recon",
     diff: X + "action_recon_lines", batches: X + "action_batches", pending_tx: X + "action_tx_pending",
-    explorer: X + "action_explorer", work_orders: X + "action_work_orders",
+    explorer: X + "action_explorer", work_orders: X + "action_work_orders", issue_books: X + "action_issue_books", issue_review: X + "action_issue_pages_review",
 };
 const QUICK = [
     { label: "إدخال رصيد", icon: "fa-pencil-square-o", action: X + "action_snapshot_new", write: true },

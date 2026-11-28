@@ -164,6 +164,12 @@ class AlwabrnTransaction(models.Model):
                     raise UserError("الكمية يجب أن تكون أكبر من صفر (%s)." % line.product_id.display_name)
                 line._check_uom()
 
+    def action_open_issue_book_upload(self):
+        return self.env["ir.actions.act_window"]._for_xml_id("alwabrn_warehouse.action_issue_book_upload")
+
+    def action_open_issue_books(self):
+        return self.env["ir.actions.act_window"]._for_xml_id("alwabrn_warehouse.action_issue_books")
+
     def action_submit(self):
         self._check_ready()
         for rec in self.filtered(lambda r: r.state == "draft"):

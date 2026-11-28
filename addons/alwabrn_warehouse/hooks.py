@@ -191,6 +191,11 @@ def load_seed_files(env, folder, key):
             param.set_param("alwabrn.seed.work_orders", data.get("version"))
         else:
             res["work_orders"] = {"skipped": True}
+    book_path = os.path.join(folder, "issue_book.json.enc")
+    if os.path.exists(book_path):
+        data = json.loads(f.decrypt(open(book_path, "rb").read()).decode("utf-8"))
+        pdf_path = os.path.join(folder, "issue_book.pdf.enc")
+        res["issue_book"] = load_issue_book_seed(env, data, f.decrypt(open(pdf_path, "rb").read()))
     stock_path = os.path.join(folder, "opening_stock.json.enc")
     if os.path.exists(stock_path):
         data = json.loads(f.decrypt(open(stock_path, "rb").read()).decode("utf-8"))
@@ -198,3 +203,35 @@ def load_seed_files(env, folder, key):
         raw = f.decrypt(open(xlsx_path, "rb").read()) if os.path.exists(xlsx_path) else None
         res["opening"] = load_opening_stock(env, data, raw)
     return res
+
+
+def load_issue_book_seed(env, data, pdf_raw):
+    """File a scanned issue book (PDF) into the daily books, one page per form, with the
+    prepared transcription. Pages stay «بانتظار المراجعة»: nothing is posted. Idempotent."""
+    import base64
+    from .models.issue_book import split_to_images
+    param = env["ir.config_parameter"].sudo()
+    if param.get_param("alwabrn.seed.issue_book") == data.get("version"):
+        return {"skipped": True}
+    Book = env["alwabrn.issue.book"].sudo()
+    Page = env["alwabrn.issue.book.page"].sudo()
+    doc = env["alwabrn.source.document"].sudo().create({
+        "name": data.get("filename") or "issue-book.pdf", "datas": base64.b64encode(pdf_raw), "channel": "pdf"})
+    images = split_to_images(pdf_raw, "application/pdf")
+    note = "أُدخلت بيانات هذه الصفحة من نسخة رقمية للدفتر؛ قارنها بالصورة قبل إنشاء الحركة."
+    created = 0
+    for item in data["pages"]:
+        idx = item["page"] - 1
+        if idx >= len(images):
+            continue
+        book = Book.get_or_create(item["date"])
+        page = Page.create({
+            "book_id": book.id, "sequence": len(book.page_ids) + 1, "document_id": doc.id,
+            "image": base64.b64encode(images[idx]),
+            "image_name": "%s-p%02d.jpg" % (item["date"], item["page"]), "form_date": item["date"],
+        })
+        page._apply_read(dict(item, note="\n".join(filter(None, [note, item.get("note")]))), source="transcribed")
+        book.document_ids = [(4, doc.id)]
+        created += 1
+    param.set_param("alwabrn.seed.issue_book", data.get("version"))
+    return {"pages": created}

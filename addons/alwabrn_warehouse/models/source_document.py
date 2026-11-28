@@ -147,7 +147,9 @@ class AlwabrnOcrExtraction(models.Model):
                     lines = [{"text": t, "conf": 100.0} for t in payload.splitlines() if t.strip()]
                     vals = {"provider": "pdf-text-layer", "state": "done"}
                 else:
-                    lines = getattr(self, "_ocr_%s" % code)(payload, document.mimetype)
+                    # rasterised PDF pages are PNG images, not PDFs
+                    mime = "image/png" if document.mimetype == "application/pdf" else document.mimetype
+                    lines = getattr(self, "_ocr_%s" % code)(payload, mime)
                     vals = {"provider": code, "state": "done"}
                 confs = [l["conf"] for l in lines if l.get("conf") is not None]
                 vals.update({

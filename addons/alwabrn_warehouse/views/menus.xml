@@ -42,7 +42,12 @@
     <menuitem id="menu_balance_now" name="الأرصدة الحالية" parent="menu_balance" sequence="1" action="action_balance"/>
     <menuitem id="menu_stock_card" name="كرت الصنف (سجل الحركات)" parent="menu_balance" sequence="2" action="action_stock_card"/>
     <menuitem id="menu_in" name="دخول المواد" parent="menu_root" sequence="4" action="action_tx_in" groups="group_alw_auditor,group_alw_employee"/>
-    <menuitem id="menu_out" name="خروج المواد" parent="menu_root" sequence="5" action="action_tx_out" groups="group_alw_auditor,group_alw_employee"/>
+    <menuitem id="menu_out" name="خروج المواد" parent="menu_root" sequence="5" groups="group_alw_auditor,group_alw_employee"/>
+    <menuitem id="menu_out_tx" name="حركات خروج المواد" parent="menu_out" sequence="1" action="action_tx_out"/>
+    <menuitem id="menu_out_books" name="دفتر خروج المواد اليومي" parent="menu_out" sequence="2" action="action_issue_books"/>
+    <menuitem id="menu_out_upload" name="رفع دفتر خروج اليوم" parent="menu_out" sequence="3" action="action_issue_book_upload" groups="group_alw_employee"/>
+    <menuitem id="menu_out_review" name="صفحات بانتظار المراجعة" parent="menu_out" sequence="4" action="action_issue_pages_review"/>
+    <menuitem id="menu_out_archive" name="أرشيف صور دفاتر الخروج" parent="menu_out" sequence="5" action="action_issue_pages"/>
     <menuitem id="menu_custody" name="عهد المواقع" parent="menu_root" sequence="6"/>
     <menuitem id="menu_custody_lines" name="العهد القائمة" parent="menu_custody" sequence="1" action="action_custody"/>
     <menuitem id="menu_sites" name="المواقع وأوامر العمل" parent="menu_custody" sequence="2" action="action_sites"/>

@@ -63,6 +63,10 @@ class AlwabrnDashboard(models.AbstractModel):
         pending_tx = Tx.search_count([("state", "in", ("draft", "pending"))])
         total_materials = Product.search_count([("alw_is_material", "=", True)])
 
+        Page = self.env["alwabrn.issue.book.page"]
+        today_pages = Page.search_count([("book_date", "=", riyadh_today())])
+        review_pages = Page.search_count([("state", "=", "review")])
+
         def kpi(key, label, value, display=None, action=None, tone="info"):
             return {"key": key, "label": label, "value": value,
                     "display": display if display is not None else "{:,}".format(value), "action": action, "tone": tone}
@@ -90,6 +94,11 @@ class AlwabrnDashboard(models.AbstractModel):
                 tone="warn" if pending_docs else "good"),
             kpi("pending_tx", "حركات غير معتمدة", pending_tx, action="pending_tx",
                 tone="warn" if pending_tx else "good"),
+            kpi("issue_today", "دفتر خروج اليوم", today_pages,
+                "%s صفحة" % today_pages if today_pages else "لم يُرفع بعد", "issue_books",
+                tone="good" if today_pages else "warn"),
+            kpi("issue_review", "صفحات دفتر الخروج بانتظار المراجعة", review_pages, action="issue_review",
+                tone="warn" if review_pages else "good"),
             kpi("work_orders", "أوامر العمل", self.env["alwabrn.work.order"].search_count([]), action="work_orders"),
             kpi("wo_minutes", "أوامر عمل لها محاضر استلام", self.env["alwabrn.work.order"].search_count([("minutes_ids", "!=", False)]),
                 action="work_orders", tone="good"),
