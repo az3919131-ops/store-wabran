@@ -81,3 +81,20 @@ class TestUserAdmin(TransactionCase):
         u.action_alw_restore()
         self.assertTrue(u.active)
         self.assertIn(u, self.Users.search([("alw_role", "=", "supervisor")]))
+
+    def test_06_password_change_link(self):
+        u = self.Users.create({"name": "رابط", "login": "link_user", "alw_role": "employee",
+                               "alw_new_password": "First1234"})
+        action = u.with_user(self.sysadmin).action_alw_reset_link()
+        wiz = self.env["alwabrn.user.link.wizard"].browse(action["res_id"])
+        self.assertIn("/web/reset_password?", wiz.url)
+        self.assertIn("token=", wiz.url)
+        self.assertIn("wa.me", wiz.whatsapp_url)
+        self.assertEqual(wiz.hours, 24)
+        token = wiz.url.split("token=")[1].split("&")[0]
+        from urllib.parse import unquote
+        self.env["res.users"].sudo().signup({"password": "Chosen5678", "login": "link_user"}, unquote(token))
+        self.assertTrue(self._login_ok(u, "Chosen5678"))
+        self.assertFalse(self._login_ok(u, "First1234"))
+        with self.assertRaises(AccessError):
+            u.with_user(self.manager).action_alw_reset_link()

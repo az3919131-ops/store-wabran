@@ -1,11 +1,11 @@
 {
     "name": "IltizamSMART — نظام الوبران الذكي لإدارة المواد والمستودعات",
     "summary": "Al Wabran Smart Inventory - SEC unified contract warehouse (Najran)",
-    "version": "19.0.1.5.0",
+    "version": "19.0.1.6.0",
     "category": "Supply Chain/Inventory",
     "author": "Al Wabran Co. - Project manager Eng Ahmed Zahran",
     "license": "LGPL-3",
-    "depends": ["stock", "mail", "web", "google_gmail", "microsoft_outlook"],
+    "depends": ["stock", "mail", "web", "auth_signup", "google_gmail", "microsoft_outlook"],
     "external_dependencies": {"python": ["openpyxl", "xlsxwriter"]},
     "data": [
         "security/security.xml",

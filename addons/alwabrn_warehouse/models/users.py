@@ -177,6 +177,49 @@ class ResUsers(models.Model):
         return True
 
 
+class ResUsersResetLink(models.Model):
+    _inherit = "res.users"
+
+    def action_alw_reset_link(self):
+        """Create a one-time password-change link the admin can send by WhatsApp or SMS.
+        No e-mail server is needed: the user opens the link and chooses the password."""
+        self._alw_check_admin()
+        self.ensure_one()
+        if not self.active:
+            raise UserError("الحساب موقوف. أعد تفعيله أولًا.")
+        partner = self.partner_id.sudo()
+        partner.signup_prepare(signup_type="reset")
+        url = partner._get_signup_url()
+        hours = int(self.env["ir.config_parameter"].sudo().get_param(
+            "auth_signup.reset_password.validity.hours", 24))
+        self._alw_log("إنشاء رابط تغيير كلمة المرور (صالح %s ساعة)" % hours)
+        wiz = self.env["alwabrn.user.link.wizard"].create({"user_id": self.id, "url": url, "hours": hours})
+        return {"type": "ir.actions.act_window", "name": "رابط تغيير كلمة المرور",
+                "res_model": wiz._name, "res_id": wiz.id, "view_mode": "form", "target": "new"}
+
+
+class AlwabrnUserLinkWizard(models.TransientModel):
+    _name = "alwabrn.user.link.wizard"
+    _description = "رابط تغيير كلمة المرور"
+
+    user_id = fields.Many2one("res.users", "المستخدم", readonly=True)
+    login = fields.Char(related="user_id.login", string="اسم الدخول")
+    url = fields.Char("الرابط", readonly=True)
+    hours = fields.Integer("صالح لمدة (ساعة)", readonly=True)
+    message = fields.Text("نص الرسالة", compute="_compute_message")
+    whatsapp_url = fields.Char("واتساب", compute="_compute_message")
+
+    @api.depends("url", "user_id", "hours")
+    def _compute_message(self):
+        from urllib.parse import quote
+        for w in self:
+            w.message = (
+                "مرحبًا %s\nلتعيين كلمة مرور جديدة لحسابك في IltizamSMART افتح الرابط التالي "
+                "(صالح %s ساعة ولمرة واحدة):\n%s\nاسم الدخول: %s" % (
+                    w.user_id.name or "", w.hours, w.url or "", w.user_id.login or ""))
+            w.whatsapp_url = "https://wa.me/?text=" + quote(w.message or "")
+
+
 class AlwabrnUserPasswordWizard(models.TransientModel):
     _name = "alwabrn.user.password.wizard"
     _description = "تعيين كلمة مرور مستخدم"

@@ -37,15 +37,26 @@ elif [ "$installed" != "installed" ]; then
     odoo "${ARGS[@]}" -i alwabrn_warehouse --stop-after-init --no-http
 fi
 
-# The administrator password always follows the ADMIN_PASSWORD variable (Render: Environment page).
-# Change it there, not inside Odoo, otherwise it is reset on the next restart.
+# ADMIN_PASSWORD (Render: Environment page) is applied to the admin user only when its value
+# changes. A password changed inside the app is therefore kept across restarts; to recover a
+# forgotten admin password, set a new ADMIN_PASSWORD value and redeploy.
 if [ -n "$ADMIN_PASSWORD" ]; then
-    echo "Applying ADMIN_PASSWORD to the admin user"
+    echo "Checking ADMIN_PASSWORD"
     ALW_PW="$ADMIN_PASSWORD" odoo shell "${ARGS[@]}" --no-http <<'PY'
+import hashlib
+import hmac
 import os
 pw = os.environ["ALW_PW"].strip()
+P = env["ir.config_parameter"].sudo()
 admin = env.ref("base.user_admin")
-admin.write({"login": "admin", "password": pw, "active": True})
+marker = hmac.new((P.get_param("database.secret") or "").encode(), pw.encode(), hashlib.sha256).hexdigest()
+applied = P.get_param("alwabrn.admin_pw_marker") != marker or not admin.active
+if applied:
+    admin.write({"login": "admin", "password": pw, "active": True})
+    P.set_param("alwabrn.admin_pw_marker", marker)
+    print("ADMIN_PASSWORD_APPLIED (new value from the environment)")
+else:
+    print("ADMIN_PASSWORD_UNCHANGED (the password set inside the app is kept)")
 # Hosts without a persistent disk (Render free plan): keep every file (photos, Excel, PDF,
 # web assets) inside PostgreSQL so nothing is lost when the container restarts.
 if os.environ.get("ALW_ATTACHMENTS_IN_DB", "1") == "1":
@@ -76,11 +87,12 @@ if os.environ.get("ALWABRN_DATA_KEY") and os.path.isdir("/opt/alwabrn-seed"):
     except Exception as e:
         env.cr.rollback()
         print("SEED_FAILED %s: %s" % (type(e).__name__, e))
-try:
-    env["res.users"].sudo()._login({"type": "password", "login": "admin", "password": pw}, {"interactive": False})
-    print("ADMIN_PASSWORD_CHECK=OK")
-except Exception as e:
-    print("ADMIN_PASSWORD_CHECK=FAILED %s" % type(e).__name__)
+if applied:
+    try:
+        env["res.users"].sudo()._login({"type": "password", "login": "admin", "password": pw}, {"interactive": False})
+        print("ADMIN_PASSWORD_CHECK=OK")
+    except Exception as e:
+        print("ADMIN_PASSWORD_CHECK=FAILED %s" % type(e).__name__)
 PY
 fi
 exec odoo "${ARGS[@]}" --http-port "$HTTP_PORT"

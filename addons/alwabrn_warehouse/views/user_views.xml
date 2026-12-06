@@ -53,6 +53,8 @@
                 <header>
                     <button name="action_alw_set_password" type="object" string="تعيين / إعادة تعيين كلمة المرور"
                             class="btn-primary" icon="fa-key" invisible="not id"/>
+                    <button name="action_alw_reset_link" type="object" string="إنشاء رابط تغيير كلمة المرور"
+                            icon="fa-link" invisible="not id or not active"/>
                     <button name="action_alw_archive" type="object" string="إيقاف الحساب" icon="fa-ban"
                             invisible="not id or not active"
                             confirm="سيتم منع هذا المستخدم من الدخول. متابعة؟"/>
@@ -120,6 +122,34 @@
         </field>
     </record>
 
+    <record id="view_alw_user_link_wizard" model="ir.ui.view">
+        <field name="name">alwabrn.user.link.wizard.form</field>
+        <field name="model">alwabrn.user.link.wizard</field>
+        <field name="arch" type="xml">
+            <form string="رابط تغيير كلمة المرور">
+                <group>
+                    <field name="user_id"/>
+                    <field name="login"/>
+                    <field name="hours"/>
+                    <field name="url" widget="CopyClipboardChar"/>
+                    <field name="message" widget="CopyClipboardText"/>
+                    <field name="whatsapp_url" widget="url" text="إرسال الرسالة عبر واتساب"/>
+                </group>
+                <div class="text-muted small">
+                    أرسل الرابط للمستخدم (واتساب أو رسالة). يفتحه ويكتب كلمة المرور الجديدة بنفسه، دون أن يعرفها أحد غيره.
+                    الرابط لمرة واحدة ويتوقف بعد انتهاء المدة أو بعد أول دخول.
+                </div>
+                <footer>
+                    <button special="cancel" string="إغلاق" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- روابط تغيير كلمة المرور: صالحة 24 ساعة، ورابط «نسيت كلمة المرور» في صفحة الدخول مخفي لأن البريد الصادر غير مهيأ -->
+    <function model="ir.config_parameter" name="set_param" eval="('auth_signup.reset_password.validity.hours', '24')"/>
+    <function model="ir.config_parameter" name="set_param" eval="('auth_signup.reset_password', 'False')"/>
+
     <record id="action_users" model="ir.actions.act_window">
         <field name="name">المستخدمون والصلاحيات</field>
         <field name="res_model">res.users</field>
@@ -127,6 +157,7 @@
         <field name="domain">[('share', '=', False)]</field>
         <field name="search_view_id" ref="view_alw_users_search"/>
         <field name="group_ids" eval="[(4, ref('group_alw_admin'))]"/>
+        <field name="context">{'no_reset_password': True}</field>
         <field name="view_ids" eval="[(5, 0, 0),
             (0, 0, {'view_mode': 'list', 'view_id': ref('view_alw_users_list')}),
             (0, 0, {'view_mode': 'form', 'view_id': ref('view_alw_users_form')})]"/>
