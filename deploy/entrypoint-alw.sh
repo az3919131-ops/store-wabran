@@ -42,10 +42,13 @@ fi
 # forgotten admin password, set a new ADMIN_PASSWORD value and redeploy.
 if [ -n "$ADMIN_PASSWORD" ]; then
     echo "Checking ADMIN_PASSWORD"
-    ALW_PW="$ADMIN_PASSWORD" odoo shell "${ARGS[@]}" --no-http <<'PY'
+    ALW_PW="$ADMIN_PASSWORD" PYTHONUNBUFFERED=1 timeout 900 odoo shell "${ARGS[@]}" --no-http <<'PY' || echo "STARTUP_TASKS_FAILED_OR_TIMED_OUT (the web server starts anyway)"
 import hashlib
 import hmac
 import os
+# never wait forever on a lock left by the previous instance
+env.cr.execute("SET lock_timeout = '60s'")
+print("STARTUP_TASKS_BEGIN", flush=True)
 pw = os.environ["ALW_PW"].strip()
 P = env["ir.config_parameter"].sudo()
 admin = env.ref("base.user_admin")
