@@ -4,10 +4,14 @@
 set -e
 : "${DB_HOST:=db}" "${DB_PORT:=5432}" "${DB_USER:=odoo}" "${DB_NAME:=alwabrn}"
 : "${DB_PASSWORD:?DB_PASSWORD is required}"
+# Move to the new database (Supabase) when TARGET_DB_PASSWORD is set; otherwise nothing changes.
+if [ -n "$TARGET_DB_PASSWORD" ] && [ -f /move-db.sh ]; then
+    set +e; source /move-db.sh; set -e
+fi
 HTTP_PORT="${PORT:-8069}"
 ARGS=(--db_host "$DB_HOST" --db_port "$DB_PORT" --db_user "$DB_USER" --db_password "$DB_PASSWORD"
       -d "$DB_NAME" --db-filter "^${DB_NAME}$" --no-database-list --without-demo=True --proxy-mode
-      --data-dir /var/lib/odoo --limit-memory-soft 400000000 --limit-memory-hard 480000000)
+      --data-dir /var/lib/odoo --limit-memory-soft 400000000 --limit-memory-hard 480000000 --db_maxconn 12)
 [ -n "$DB_SSLMODE" ] && ARGS+=(--db_sslmode "$DB_SSLMODE")
 
 installed=$(python3 - <<PY

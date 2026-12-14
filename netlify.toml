@@ -2,6 +2,9 @@
 [build]
   publish = "site"
 
+[functions]
+  directory = "netlify/functions"
+
 [[redirects]]
   from = "/app"
   to = "https://alwabrn-inventory.onrender.com/odoo/action-alwabrn_warehouse.action_dashboard"

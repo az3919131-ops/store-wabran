@@ -9,6 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY addons/alwabrn_warehouse /mnt/extra-addons/alwabrn_warehouse
 COPY deploy/seed /opt/alwabrn-seed
 COPY deploy/entrypoint-alw.sh /entrypoint-alw.sh
-RUN chmod +x /entrypoint-alw.sh
+COPY deploy/move-db.sh /move-db.sh
+RUN chmod +x /entrypoint-alw.sh /move-db.sh
 USER odoo
 ENTRYPOINT ["/entrypoint-alw.sh"]
