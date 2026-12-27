@@ -42,3 +42,25 @@ class AlwabrnWebhook(http.Controller):
             return request.make_response("bad payload", status=400)
         acc.wa_process_payload(payload)
         return request.make_response("ok", [("Content-Type", "text/plain")])
+
+
+class AlwabrnBackupExport(http.Controller):
+    """Daily backup pulled by the Netlify scheduled function (netlify/functions/backup-run.mjs).
+
+    Closed unless ALWABRN_BACKUP_KEY is set on the server, and the caller must send the
+    same key in the X-Backup-Key header. Returns one Excel workbook (no page images)."""
+
+    @http.route("/alwabrn/backup/export", type="http", auth="public", methods=["POST"], csrf=False)
+    def backup_export(self, **kw):
+        from ..models.maintenance import check_backup_key
+        if not check_backup_key(request.httprequest.headers.get("X-Backup-Key")):
+            _logger.warning("Backup export refused: missing or wrong key")
+            return request.make_response("forbidden", status=403)
+        M = request.env["alwabrn.maintenance"].sudo()
+        data = M.build_backup_xlsx()
+        _logger.info("Backup export served: %s bytes", len(data))
+        return request.make_response(data, [
+            ("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            ("Content-Disposition", 'attachment; filename="%s"' % M.backup_filename()),
+            ("Cache-Control", "no-store"),
+        ])

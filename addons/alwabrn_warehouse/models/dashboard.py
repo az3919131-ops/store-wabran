@@ -157,10 +157,18 @@ class AlwabrnDashboard(models.AbstractModel):
                          "data": [c for _p, c in frequent]},
         }
         user = self.env.user
+        is_manager = user.has_group("alwabrn_warehouse.group_alw_manager")
+        can_write = user.has_group("alwabrn_warehouse.group_alw_employee")
+        storage = None
+        if is_manager:
+            storage = self.env["alwabrn.maintenance"].storage_info()
+            kpis.append(kpi("db_storage", "مساحة قاعدة البيانات", storage["pct"], storage["display"],
+                            "storage", tone=storage["tone"]))
         return {"kpis": kpis, "charts": charts, "date_from": str(d_from), "date_to": str(d_to),
-                "is_manager": user.has_group("alwabrn_warehouse.group_alw_manager"),
-                "can_write": user.has_group("alwabrn_warehouse.group_alw_employee"),
-                "user_name": user.name}
+                "is_manager": is_manager, "can_write": can_write,
+                # warehouse staff land on the short screen (4 big buttons); managers on the full one
+                "simple_default": can_write and not is_manager,
+                "storage": storage, "user_name": user.name}
 
     @api.model
     def get_filter_options(self):

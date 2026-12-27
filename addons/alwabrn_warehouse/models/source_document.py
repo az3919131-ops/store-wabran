@@ -11,6 +11,8 @@ import requests
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from ..tools import media
+
 _logger = logging.getLogger(__name__)
 
 MAX_FILE_MB = 20
@@ -36,6 +38,8 @@ class AlwabrnSourceDocument(models.Model):
     datas = fields.Binary("الملف", attachment=True, required=True)
     mimetype = fields.Char("نوع الملف", readonly=True)
     file_size = fields.Integer("الحجم (بايت)", readonly=True)
+    original_size = fields.Integer("الحجم الأصلي قبل الضغط (بايت)", readonly=True,
+                                   help="الصور الكبيرة وملفات دفتر الخروج الممسوحة تُحفظ مضغوطة لتوفير مساحة قاعدة البيانات.")
     file_hash = fields.Char("بصمة الملف SHA-256", readonly=True, index=True)
     channel = fields.Selection(CHANNELS, "قناة الورود", required=True, default="image", index=True)
     register_type = fields.Selection([
@@ -74,7 +78,23 @@ class AlwabrnSourceDocument(models.Model):
                     mime = "image/heic"
             if mime not in ALLOWED_MIMES:
                 raise ValidationError("نوع الملف غير مسموح: %s" % mime)
-            vals.update(mimetype=mime, file_size=len(raw), file_hash=hashlib.sha256(raw).hexdigest())
+            # the hash is always of the original upload, so a re-upload is still caught as a duplicate
+            file_hash = hashlib.sha256(raw).hexdigest()
+            stored = raw
+            if not self.env.context.get("alw_keep_original"):
+                if mime.startswith("image/") and len(raw) > media.IMAGE_SHRINK_FROM:
+                    small = media.shrink_image(raw)
+                    if small:
+                        stored, mime = small, "image/jpeg"
+                        base, dot, ext = (vals.get("name") or "").rpartition(".")
+                        if dot and ext.lower() in ("png", "heic", "heif", "webp"):
+                            vals["name"] = base + ".jpg"
+                elif mime == "application/pdf" and self.env.context.get("alw_shrink_pdf") \
+                        and len(raw) > media.PDF_SHRINK_FROM:
+                    stored = media.shrink_pdf(raw) or raw
+            if stored is not raw:
+                vals["datas"] = base64.b64encode(stored)
+            vals.update(mimetype=mime, file_size=len(stored), original_size=len(raw), file_hash=file_hash)
         docs = super().create(vals_list)
         for doc in docs:
             dup = self.search([("file_hash", "=", doc.file_hash), ("id", "<", doc.id)], order="id", limit=1)

@@ -146,8 +146,9 @@ class AlwabrnIssueBook(models.Model):
         Doc = self.env["alwabrn.source.document"]
         mimetype = mimetype or ("application/pdf" if (filename or "").lower().endswith(".pdf") else "image/jpeg")
         channel = channel or ("pdf" if mimetype == "application/pdf" else "image")
-        doc = Doc.create({"name": filename or "issue-book", "datas": base64.b64encode(raw),
-                          "channel": channel})
+        # pages are archived as images below, so the scanned original can be stored compressed
+        doc = Doc.with_context(alw_shrink_pdf=True).create({
+            "name": filename or "issue-book", "datas": base64.b64encode(raw), "channel": channel})
         if doc.duplicate_of_id:
             raise UserError("هذا الملف رُفع من قبل (%s). لم تُضف صفحات مكررة." % doc.duplicate_of_id.name)
         images = split_to_images(raw, doc.mimetype or mimetype)

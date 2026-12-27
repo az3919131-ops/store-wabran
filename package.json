@@ -1,0 +1,9 @@
+{
+  "name": "iltizamsmart-site",
+  "private": true,
+  "type": "module",
+  "description": "Netlify page and functions for IltizamSMART (keepalive and daily backup). Project Manager | Eng. Ahmed Zahran",
+  "scripts": { "test": "node --test netlify/tests/*.test.mjs" },
+  "dependencies": { "@netlify/blobs": "^11.1.15" },
+  "engines": { "node": ">=22.12.0" }
+}

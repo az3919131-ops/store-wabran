@@ -18,3 +18,4 @@ from . import dashboard
 from . import assistant
 from . import users
 from . import issue_book
+from . import maintenance

@@ -19,7 +19,32 @@
                     <div class="alw_sub"><b>نظام الوبران الذكي لإدارة المواد والمستودعات</b></div>
                     <div class="alw_sub">شركة الوبران — العقد الموحد للشركة السعودية للكهرباء — فرع نجران</div>
                 </div>
-                <button class="btn btn-light" t-on-click="() => this.load()"><i class="fa fa-refresh"/> تحديث</button>
+                <div class="alw_header_btns">
+                    <button t-if="state.simple" class="btn btn-light" t-on-click="() => this.setMode(false)">
+                        <i class="fa fa-th"/> كل الإجراءات</button>
+                    <button t-if="!state.simple and state.data.can_write" class="btn btn-light" t-on-click="() => this.setMode(true)">
+                        <i class="fa fa-mobile"/> شاشة أمين المستودع</button>
+                    <button class="btn btn-light" t-on-click="() => this.load()"><i class="fa fa-refresh"/> تحديث</button>
+                </div>
+            </div>
+            <t t-if="state.simple and state.data.can_write">
+                <div class="alw_simple">
+                    <t t-foreach="simpleButtons" t-as="b" t-key="b.label">
+                        <button t-attf-class="alw_simple_btn alw_simple_#{b.tone}" t-on-click="() => this.open(b.action)">
+                            <i t-attf-class="fa #{b.icon}"/>
+                            <span class="alw_simple_label" t-out="b.label"/>
+                            <span class="alw_simple_hint" t-out="b.hint"/>
+                        </button>
+                    </t>
+                </div>
+                <h3 class="alw_section">حالة اليوم</h3>
+                <t t-call="alwabrn_warehouse.Kpis"><t t-set="kpis" t-value="simpleKpis"/></t>
+                <div class="alw_footer" t-out="footer"/>
+            </t>
+            <t t-else="">
+            <div t-if="state.data.storage and state.data.storage.pct >= 70" class="alert alert-warning mt-3" role="alert">
+                مساحة قاعدة البيانات: <b t-out="state.data.storage.display"/>.
+                افتح «الإعدادات ← النسخ الاحتياطي والمساحة».
             </div>
             <h3 class="alw_section">إجراءات سريعة</h3>
             <div class="alw_quick">
@@ -32,6 +57,7 @@
             <h3 class="alw_section">المؤشرات الحية (من سجلات Odoo مباشرة)</h3>
             <t t-call="alwabrn_warehouse.Kpis"><t t-set="kpis" t-value="state.data.kpis"/></t>
             <div class="alw_footer" t-out="footer"/>
+            </t>
         </div>
     </t>
 

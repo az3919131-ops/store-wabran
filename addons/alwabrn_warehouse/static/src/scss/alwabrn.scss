@@ -7,6 +7,22 @@
         .alw_sub { opacity: .9; font-size: .95rem; }
     }
     .alw_section { margin: 20px 0 10px; font-size: 1.1rem; color: #0B5345; }
+    .alw_header_btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .alw_simple { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 16px; }
+    @media (min-width: 900px) { .alw_simple { grid-template-columns: repeat(4, 1fr); } }
+    .alw_simple_btn {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+        min-height: 150px; border: none; border-radius: 16px; color: #fff; cursor: pointer; padding: 14px 8px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, .15); touch-action: manipulation;
+        i { font-size: 2.6rem; }
+        .alw_simple_label { font-size: 1.25rem; font-weight: 700; }
+        .alw_simple_hint { font-size: .85rem; opacity: .9; }
+        &:active { transform: scale(.98); }
+        &.alw_simple_in { background: #1E8449; }
+        &.alw_simple_out { background: #C0392B; }
+        &.alw_simple_book { background: #1F4E78; }
+        &.alw_simple_stock { background: #0B5345; }
+    }
     .alw_quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
     .alw_quick_btn {
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;

@@ -4,14 +4,24 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadBundle } from "@web/core/assets";
 
-const FOOTER = "Project manager  Eng  Ahmed Zahran";
+const FOOTER = "Project Manager | Eng. Ahmed Zahran";
 const X = "alwabrn_warehouse.";
 const KPI_ACTIONS = {
     materials: X + "action_materials", balance: X + "action_balance", in: X + "action_tx_in",
     out: X + "action_tx_out", custody: X + "action_custody", recon: X + "action_recon",
     diff: X + "action_recon_lines", batches: X + "action_batches", pending_tx: X + "action_tx_pending",
     explorer: X + "action_explorer", work_orders: X + "action_work_orders", issue_books: X + "action_issue_books", issue_review: X + "action_issue_pages_review",
+    storage: X + "action_backup_wizard",
 };
+// The short screen for warehouse staff: the four things done every day, nothing else.
+const SIMPLE = [
+    { label: "استلام مواد", hint: "مواد وصلت من الكهرباء", icon: "fa-arrow-down", action: X + "action_tx_new_receipt", tone: "in" },
+    { label: "صرف مواد", hint: "مواد طالعة لأمر عمل", icon: "fa-arrow-up", action: X + "action_tx_new_issue", tone: "out" },
+    { label: "رفع دفتر خروج اليوم", hint: "صوّر الصفحات قبل 4 العصر", icon: "fa-camera", action: X + "action_issue_book_upload", tone: "book" },
+    { label: "رصيد مادة", hint: "ابحث بالكود أو الاسم", icon: "fa-search", action: X + "action_balance", tone: "stock" },
+];
+const SIMPLE_KPIS = ["issue_today", "issue_review", "pending_tx"];
+const MODE_KEY = "alwabrn_home_mode";
 const QUICK = [
     { label: "إدخال رصيد", icon: "fa-pencil-square-o", action: X + "action_snapshot_new", write: true },
     { label: "استلام مواد", icon: "fa-arrow-down", action: X + "action_tx_new_receipt", write: true },
@@ -45,12 +55,25 @@ export class AlwDashboard extends AlwBase {
     static props = ["*"];
     setup() {
         super.setup();
-        this.state = useState({ data: null });
+        this.state = useState({ data: null, simple: null });
         this.quick = QUICK;
+        this.simpleButtons = SIMPLE;
         onWillStart(() => this.load());
     }
     async load() {
         this.state.data = await this.orm.call("alwabrn.dashboard", "get_data", [{}]);
+        if (this.state.simple === null) {
+            let saved = null;
+            try { saved = window.localStorage.getItem(MODE_KEY); } catch { saved = null; }
+            this.state.simple = saved ? saved === "simple" : !!this.state.data.simple_default;
+        }
+    }
+    setMode(simple) {
+        this.state.simple = simple;
+        try { window.localStorage.setItem(MODE_KEY, simple ? "simple" : "full"); } catch { /* private mode */ }
+    }
+    get simpleKpis() {
+        return (this.state.data.kpis || []).filter((k) => SIMPLE_KPIS.includes(k.key));
     }
     get quickActions() {
         return this.quick.filter((q) => !q.write || this.state.data.can_write);
