@@ -169,6 +169,7 @@
                 <field name="location_id"/>
                 <field name="location_dest_id"/>
                 <field name="site_id" optional="show"/>
+                <field name="work_order" optional="show"/>
                 <field name="quantity"/>
                 <field name="uom_id"/>
                 <field name="delta_warehouse" sum="صافي المستودع"/>
@@ -185,6 +186,7 @@
         <field name="arch" type="xml">
             <search>
                 <field name="sec_code" filter_domain="['|', ('sec_code', 'ilike', self), ('product_id', 'ilike', self)]"/>
+                <field name="work_order"/>
                 <field name="site_id"/>
                 <field name="project_id"/>
                 <field name="tx_type"/>
