@@ -79,3 +79,28 @@
     .alw_note { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .table-responsive { max-height: 520px; }
 }
+// Odoo mirrors the CSS for Arabic users, which would turn "rtl" into "ltr" here.
+.alw_page.alw_movements {
+    /*rtl:ignore*/
+    direction: rtl;
+    /*rtl:ignore*/
+    text-align: right;
+    .alw_num {
+        /*rtl:ignore*/
+        text-align: right;
+        white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .alw_close { background: #E8F3F0; }
+    .alw_in { color: #1E8449; }
+    .alw_out { color: #C0392B; }
+    .alw_equation { background: #fff; border-radius: 10px; padding: 14px 16px; margin-top: 14px; }
+    .alw_eq_title { margin-bottom: 10px; color: #0B5345; }
+    .alw_eq_terms { display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+        > i { font-style: normal; font-size: 1.4rem; color: #566573; } }
+    .alw_term { display: flex; flex-direction: column; align-items: center; min-width: 84px; padding: 8px 12px;
+        border-radius: 8px; background: #f4f6f5;
+        b { font-size: 1.3rem; } span { font-size: .85rem; color: #566573; }
+        &.alw_plus b { color: #1E8449; }
+        &.alw_minus b { color: #C0392B; }
+        &.alw_total { background: #0B5345; b, span { color: #fff; } } }
+}

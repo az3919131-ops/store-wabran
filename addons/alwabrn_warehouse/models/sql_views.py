@@ -136,6 +136,8 @@ class AlwabrnStockCardLine(models.Model):
                                string="نوع الحركة", readonly=True)
     site_id = fields.Many2one("alwabrn.site", "الموقع", readonly=True)
     project_id = fields.Many2one("alwabrn.project", "المشروع", readonly=True)
+    work_order_id = fields.Many2one("alwabrn.work.order", "أمر العمل (سجل)", readonly=True)
+    work_order = fields.Char("أمر العمل", readonly=True)
     document_ref = fields.Char("مرجع المستند", readonly=True)
     location_id = fields.Many2one("stock.location", "من", readonly=True)
     location_dest_id = fields.Many2one("stock.location", "إلى", readonly=True)
@@ -177,7 +179,9 @@ class AlwabrnStockCardLine(models.Model):
                 WHERE ml.state = 'done'
             )
             SELECT b.*, t.tx_type, t.site_id, t.project_id, t.document_ref,
+                   t.work_order_id, coalesce(wo.name, t.work_order) AS work_order,
                    sum(b.delta_warehouse) OVER (PARTITION BY b.product_id ORDER BY b.date, b.id) AS balance_warehouse,
                    sum(b.delta_company) OVER (PARTITION BY b.product_id ORDER BY b.date, b.id) AS balance_company
             FROM base b LEFT JOIN alwabrn_transaction t ON t.id = b.transaction_id
+            LEFT JOIN alwabrn_work_order wo ON wo.id = t.work_order_id
         """)

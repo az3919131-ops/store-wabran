@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="alwabrn_warehouse.Movements">
+        <div class="alw_page o_action alw_explorer alw_movements" dir="rtl">
+            <div class="alw_header">
+                <div>
+                    <h1>أرصدة وحركة المستودع</h1>
+                    <div class="alw_sub">رصيد كل مادة = الافتتاحي + المستلم − المصروف + الراجع − المرتجع للكهرباء ± التسويات</div>
+                </div>
+            </div>
+
+            <div class="alw_filters">
+                <label>من <input type="date" name="date_from" class="form-control" t-model="state.f.date_from"/></label>
+                <label>إلى <input type="date" name="date_to" class="form-control" t-model="state.f.date_to"/></label>
+                <label>كود المادة أو الوصف <input type="text" name="material" class="form-control" t-model="state.f.material" t-on-keydown="(ev) => this.onKey(ev)"/></label>
+                <label>رقم أمر العمل <input type="text" name="work_order" class="form-control" inputmode="numeric" t-model="state.f.work_order" t-on-keydown="(ev) => this.onKey(ev)"/></label>
+                <div class="alw_filter_btns">
+                    <button class="btn btn-primary" name="apply" t-on-click="() => this.apply()" t-att-disabled="state.busy"><i t-attf-class="fa #{state.busy ? 'fa-spinner fa-spin' : 'fa-filter'}"/> تطبيق</button>
+                    <button class="btn btn-outline-secondary" t-on-click="() => this.reset()" t-att-disabled="state.busy">مسح الفلاتر</button>
+                </div>
+            </div>
+
+            <div t-if="state.data.pending" class="alert alert-warning mt-3 mb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>حركات لم تُعتمد بعد: <b t-out="fmt(state.data.pending)"/> — لا تدخل في الأرصدة حتى يعتمدها المدير.</span>
+                <button class="btn btn-sm btn-outline-dark" t-on-click="() => this.openPending()">عرضها</button>
+            </div>
+
+            <div t-if="single" class="alw_equation">
+                <div class="alw_eq_title"><b><bdi t-out="single.sec"/></b> <t t-out="single.name"/> (<t t-out="single.uom"/>)</div>
+                <div class="alw_eq_terms">
+                    <div class="alw_term"><b dir="ltr" t-out="fmt(single.open)"/><span>افتتاحي</span></div>
+                    <i>+</i><div class="alw_term alw_plus"><b dir="ltr" t-out="fmt(single.receipt)"/><span>مستلم</span></div>
+                    <i>−</i><div class="alw_term alw_minus"><b dir="ltr" t-out="fmt(single.issue)"/><span>مصروف</span></div>
+                    <i>+</i><div class="alw_term alw_plus"><b dir="ltr" t-out="fmt(single.ret)"/><span>راجع</span></div>
+                    <t t-if="single.to_sec"><i>−</i><div class="alw_term alw_minus"><b dir="ltr" t-out="fmt(single.to_sec)"/><span>مرتجع للكهرباء</span></div></t>
+                    <t t-if="single.other"><i t-out="single.other &lt; 0 ? '−' : '+'"/><div class="alw_term"><b dir="ltr" t-out="fmt(single.other &lt; 0 ? -single.other : single.other)"/><span>تسويات وأخرى</span></div></t>
+                    <i>=</i><div class="alw_term alw_total"><b dir="ltr" t-out="fmt(single.close)"/><span>الرصيد حتى <bdi t-out="state.data.date_to"/></span></div>
+                </div>
+            </div>
+
+            <ul class="nav nav-tabs mt-3">
+                <li class="nav-item"><a href="#" data-tab="balances" t-attf-class="nav-link #{state.tab === 'balances' ? 'active' : ''}" t-on-click.prevent="() => state.tab = 'balances'">
+                    أرصدة المواد (<t t-out="state.data.materials.length"/>)</a></li>
+                <li class="nav-item"><a href="#" data-tab="moves" t-attf-class="nav-link #{state.tab === 'moves' ? 'active' : ''}" t-on-click.prevent="() => state.tab = 'moves'">
+                    سجل الحركات (<t t-out="state.data.moves_total"/>)</a></li>
+            </ul>
+
+            <div t-if="state.tab === 'balances'" class="alw_table_wrap">
+                <div t-if="state.data.work_order" class="text-muted mb-2">الكميات لأمر العمل «<bdi t-out="state.data.work_order"/>» فقط، أما عمود الرصيد فهو رصيد المستودع كله من المادة.</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover alw_table">
+                        <thead><tr>
+                            <th>كود SEC</th><th>المادة</th><th>الوحدة</th>
+                            <th t-if="!state.data.work_order">افتتاحي</th><th>مستلم</th><th>مصروف</th><th>راجع</th>
+                            <th>مرتجع للكهرباء</th><th>تسويات وأخرى</th>
+                            <th t-out="state.data.work_order ? 'رصيد المستودع' : 'الرصيد'"/>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-if="!state.data.materials.length"><td colspan="10" class="text-center text-muted py-4">لا توجد مواد أو حركات مطابقة للفلاتر.</td></tr>
+                            <tr t-foreach="state.data.materials" t-as="r" t-key="r.id" class="alw_click" t-on-click="() => this.showMoves(r)" title="اضغط لعرض حركات المادة">
+                                <td><b t-out="r.sec"/></td><td t-out="r.name"/><td t-out="r.uom"/>
+                                <td t-if="!state.data.work_order" dir="ltr" class="alw_num" t-out="fmt(r.open)"/>
+                                <td dir="ltr" class="alw_num" t-out="fmt(r.receipt)"/><td dir="ltr" class="alw_num" t-out="fmt(r.issue)"/>
+                                <td dir="ltr" class="alw_num" t-out="fmt(r.ret)"/><td dir="ltr" class="alw_num" t-out="fmt(r.to_sec)"/>
+                                <td dir="ltr" class="alw_num" t-out="fmt(r.other)"/>
+                                <td dir="ltr" class="alw_num alw_close"><b t-out="fmt(r.close)"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div t-if="state.tab === 'moves'" class="alw_table_wrap">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <button t-foreach="kinds" t-as="k" t-key="k[0]" t-att-data-kind="k[0]" t-out="k[1]" t-att-disabled="state.busy"
+                            t-attf-class="btn btn-sm #{state.kind === k[0] ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setKind(k[0])"/>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover alw_table">
+                        <thead><tr>
+                            <th>التاريخ</th><th>النوع</th><th>كود SEC</th><th>المادة</th><th>الكمية</th><th>الوحدة</th>
+                            <th>رصيد المستودع بعدها</th><th>أمر العمل</th><th>الموقع</th><th>المستند</th><th>رقم الحركة</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-if="!state.data.moves.length"><td colspan="11" class="text-center text-muted py-4">لا توجد حركات مطابقة للفلاتر.</td></tr>
+                            <tr t-foreach="state.data.moves" t-as="m" t-key="m.id" t-att-class="m.tx_id ? 'alw_click' : ''" t-on-click="() => this.openTx(m)">
+                                <td class="text-nowrap"><bdi t-out="m.date"/></td>
+                                <td><t t-out="m.type"/> <span t-if="m.reversal" class="badge text-bg-secondary">عكس حركة</span></td>
+                                <td><b t-out="m.sec"/></td><td t-out="m.name"/>
+                                <td dir="ltr" t-attf-class="alw_num #{m.delta &lt; 0 ? 'alw_out' : 'alw_in'}"><b t-out="signed(m.delta)"/></td><td t-out="m.uom"/>
+                                <td dir="ltr" class="alw_num" t-out="fmt(m.balance)"/>
+                                <td><bdi t-out="m.work_order"/></td><td t-out="m.site"/><td><bdi t-out="m.doc"/></td><td><bdi t-out="m.tx"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button t-if="state.data.moves.length &lt; state.data.moves_total" class="btn btn-outline-secondary mt-2" t-on-click="() => this.more()" t-att-disabled="state.busy">
+                    عرض المزيد (<t t-out="state.data.moves.length"/> من <t t-out="state.data.moves_total"/>)</button>
+            </div>
+            <div class="alw_footer" t-out="footer"/>
+        </div>
+    </t>
+</templates>

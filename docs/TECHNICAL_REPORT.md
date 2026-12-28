@@ -128,3 +128,10 @@ Project manager  Eng  Ahmed Zahran
 نتيجة الاختبارات: `0 failed, 0 error(s) of 65 tests` (55 قديمة + 10 جديدة).
 
 Project Manager | Eng. Ahmed Zahran
+
+## 8. تحديث 2026-12-28 (الإصدار 19.0.1.8.0)
+- شاشة «أرصدة وحركة المستودع» (`alwabrn.movements`): قراءة فقط من عرض كرت الصنف، ولا جداول جديدة. أُضيف أمر العمل إلى `alwabrn.stock.card.line`.
+- الكميات بإشارتها من حركة المخزون نفسها، فالحركة المعكوسة تُلغي أثرها في عمودها ولا تُحسب مرتين.
+- الاختبارات: `tests/test_movements.py` (7 اختبارات).
+
+Project Manager | Eng. Ahmed Zahran

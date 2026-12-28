@@ -32,6 +32,7 @@ const QUICK = [
     { label: "مطابقة الرصيد", icon: "fa-balance-scale", action: X + "action_recon_new", write: true },
     { label: "استخراج تقرير", icon: "fa-file-text-o", action: X + "action_report_wizard", write: false },
     { label: "المساعد الذكي", icon: "fa-comments-o", action: X + "action_assistant", write: false },
+    { label: "أرصدة وحركة المستودع", icon: "fa-exchange", action: X + "action_movements", write: false },
     { label: "لوحة المواد وأوامر العمل", icon: "fa-tachometer", action: X + "action_explorer", write: false },
     { label: "أوامر العمل", icon: "fa-clipboard", action: X + "action_work_orders", write: false },
 ];

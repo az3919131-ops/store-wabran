@@ -12,6 +12,10 @@
         <field name="name">لوحة المواد وأوامر العمل</field>
         <field name="tag">alwabrn_explorer</field>
     </record>
+    <record id="action_movements" model="ir.actions.client">
+        <field name="name">أرصدة وحركة المستودع</field>
+        <field name="tag">alwabrn_movements</field>
+    </record>
     <record id="action_camera" model="ir.actions.client">
         <field name="name">تصوير دفتر المواد</field>
         <field name="tag">alwabrn_camera</field>
@@ -39,6 +43,7 @@
     <menuitem id="menu_materials" name="المواد والأصناف" parent="menu_root" sequence="2" action="action_materials"
               groups="group_alw_auditor,group_alw_employee"/>
     <menuitem id="menu_balance" name="الرصيد الحالي" parent="menu_root" sequence="3" groups="group_alw_auditor,group_alw_employee"/>
+    <menuitem id="menu_movements" name="أرصدة وحركة المستودع" parent="menu_balance" sequence="0" action="action_movements"/>
     <menuitem id="menu_balance_now" name="الأرصدة الحالية" parent="menu_balance" sequence="1" action="action_balance"/>
     <menuitem id="menu_stock_card" name="كرت الصنف (سجل الحركات)" parent="menu_balance" sequence="2" action="action_stock_card"/>
     <menuitem id="menu_in" name="دخول المواد" parent="menu_root" sequence="4" action="action_tx_in" groups="group_alw_auditor,group_alw_employee"/>
